@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function authed() { return request.auth != null; }
+    function hasProfile() { return authed() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function prof() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function staff() { return hasProfile() && prof().active == true; }
+    function admin() { return staff() && prof().role == 'admin'; }
+    function clin() { return staff() && (prof().role == 'admin' || prof().role == 'doctor'); }
+    function fresh() { return authed() && !exists(/databases/$(database)/documents/settings/bootstrap); }
+
+    match /settings/bootstrap {
+      allow read: if true;
+      allow create: if fresh();
+    }
+    match /logins/{u} {
+      allow read: if true;
+      allow create, update: if admin() || fresh();
+    }
+    match /users/{uid} {
+      allow read: if authed() && (request.auth.uid == uid || staff());
+      allow create: if admin() || (fresh() && request.auth.uid == uid && request.resource.data.role == 'admin');
+      allow update: if admin();
+    }
+    match /patients/{id} {
+      allow read, create, update: if staff();
+      allow delete: if admin();
+    }
+    match /visits/{id} {
+      allow read: if staff();
+      allow create: if clin() || (staff() && request.resource.data.keys().hasOnly(['id','patientId','date','time','doctorId','type','status','fee','paid','notes','createdBy','createdAt']));
+      allow update: if clin() || (staff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['patientId','date','time','doctorId','type','status','fee','paid','notes','arrivedAt']));
+      allow delete: if clin();
+    }
+    match /photos/{id} {
+      allow read, create: if staff();
+      allow delete: if clin();
+    }
+    match /photoData/{id} {
+      allow read, create: if staff();
+      allow delete: if clin();
+    }
+  }
+}

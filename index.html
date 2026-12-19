@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الجرواني دنتال كلينيك</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- شاشة التحميل -->
+<div id="boot" class="boot">
+  <svg class="tooth-logo spin-in" viewBox="0 0 100 110" aria-hidden="true">
+    <path class="tooth-path" d="M50 8c-12-8-34-6-38 16-3 18 6 30 8 46 2 14 4 32 12 32 9 0 7-22 18-22s9 22 18 22c8 0 10-18 12-32 2-16 11-28 8-46C84 2 62 0 50 8z"/>
+  </svg>
+  <div class="boot-text">جاري التحميل…</div>
+</div>
+
+<!-- الدخول -->
+<main id="loginView" class="login hidden">
+  <div class="bg-orbs"><i></i><i></i><i></i></div>
+  <canvas id="sparkles"></canvas>
+  <section class="login-card glass">
+    <svg class="tooth-logo" viewBox="0 0 100 110" aria-hidden="true">
+      <defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d58d"/><stop offset="1" stop-color="#c8963e"/></linearGradient></defs>
+      <path class="tooth-path" d="M50 8c-12-8-34-6-38 16-3 18 6 30 8 46 2 14 4 32 12 32 9 0 7-22 18-22s9 22 18 22c8 0 10-18 12-32 2-16 11-28 8-46C84 2 62 0 50 8z"/>
+    </svg>
+    <h1 class="brand">الجرواني <span>دنتال كلينيك</span></h1>
+    <p class="tag">Elgarwany Dental Clinic</p>
+    <form id="loginForm" autocomplete="off" novalidate>
+      <label class="fld"><span>اسم المستخدم</span><input id="lgUser" type="text" inputmode="latin" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="مثال: asmaa"></label>
+      <label class="fld"><span>كلمة المرور</span>
+        <div class="pw"><input id="lgPass" type="password" placeholder="••••••••"><button type="button" class="eye" data-act="togglePw" aria-label="إظهار">👁</button></div>
+      </label>
+      <div id="lgErr" class="err" role="alert"></div>
+      <button class="btn gold block" id="lgBtn" type="submit">دخول</button>
+    </form>
+    <p class="foot">نظام إدارة العيادة · الدخول للعاملين فقط</p>
+  </section>
+</main>
+
+<!-- الإعداد الأول -->
+<main id="setupView" class="login hidden">
+  <div class="bg-orbs"><i></i><i></i><i></i></div>
+  <section class="login-card glass wide">
+    <h1 class="brand">إعداد <span>أول مرة</span></h1>
+    <p class="tag">أنشئ حسابات الأدمن (الدكتورتين). كل واحدة تختار كلمة المرور بنفسها.</p>
+    <form id="setupForm" autocomplete="off" novalidate>
+      <div class="two">
+        <fieldset class="adm"><legend>أدمن ١</legend>
+          <label class="fld"><span>الاسم</span><input id="s1n" value="د. أسماء"></label>
+          <label class="fld"><span>اسم المستخدم</span><input id="s1u" value="asmaa" inputmode="latin" autocapitalize="off"></label>
+          <label class="fld"><span>كلمة المرور</span><input id="s1p" type="password" placeholder="٨ حروف على الأقل"></label>
+        </fieldset>
+        <fieldset class="adm"><legend>أدمن ٢</legend>
+          <label class="fld"><span>الاسم</span><input id="s2n" value="د. شيماء"></label>
+          <label class="fld"><span>اسم المستخدم</span><input id="s2u" value="shaimaa" inputmode="latin" autocapitalize="off"></label>
+          <label class="fld"><span>كلمة المرور</span><input id="s2p" type="password" placeholder="٨ حروف على الأقل"></label>
+        </fieldset>
+      </div>
+      <div id="stErr" class="err" role="alert"></div>
+      <button class="btn gold block" id="stBtn" type="submit">إنشاء الحسابات وبدء التشغيل</button>
+    </form>
+  </section>
+</main>
+
+<!-- شاشة الترحيب بعد الدخول -->
+<div id="welcome" class="welcome hidden" aria-hidden="true">
+  <div class="w-inner">
+    <svg class="tooth-logo draw" viewBox="0 0 100 110"><path class="tooth-path" d="M50 8c-12-8-34-6-38 16-3 18 6 30 8 46 2 14 4 32 12 32 9 0 7-22 18-22s9 22 18 22c8 0 10-18 12-32 2-16 11-28 8-46C84 2 62 0 50 8z"/></svg>
+    <div class="w-hi">أهلاً بيك</div>
+    <div class="w-name" id="wName"></div>
+    <div class="w-sub">نهارك سعيد · يلا نبدأ الشغل</div>
+  </div>
+</div>
+
+<!-- التطبيق -->
+<div id="app" class="app hidden">
+  <aside class="side">
+    <div class="side-brand">
+      <svg class="tooth-logo sm" viewBox="0 0 100 110"><path class="tooth-fill" d="M50 8c-12-8-34-6-38 16-3 18 6 30 8 46 2 14 4 32 12 32 9 0 7-22 18-22s9 22 18 22c8 0 10-18 12-32 2-16 11-28 8-46C84 2 62 0 50 8z"/></svg>
+      <div><b>الجرواني</b><small>دنتال كلينيك</small></div>
+    </div>
+    <nav id="nav" class="nav"></nav>
+    <div class="side-user">
+      <div class="avatar" id="meAv"></div>
+      <div class="who"><b id="meName"></b><small id="meRole"></small></div>
+      <button class="icon-btn" data-act="logout" title="خروج" aria-label="تسجيل الخروج">⏻</button>
+    </div>
+  </aside>
+  <section class="main">
+    <header class="top">
+      <div class="top-title" id="topTitle"></div>
+      <div class="search-wrap"><input id="gSearch" type="search" placeholder="ابحث عن مريض بالاسم أو الموبايل…" autocomplete="off"><div id="gResults" class="g-results hidden"></div></div>
+      <button class="btn gold sm" data-act="newAppt">＋ موعد جديد</button>
+    </header>
+    <div id="sync" class="sync hidden">البيانات ممكن تكون مش محدّثة — جاري الاتصال…</div>
+    <div id="view" class="view"></div>
+  </section>
+  <nav id="tabbar" class="tabbar"></nav>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="pdfStage" class="pdf-stage" aria-hidden="true"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
