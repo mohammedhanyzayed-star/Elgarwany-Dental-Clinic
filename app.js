@@ -235,6 +235,7 @@ function visitRow(v, opts = {}) {
   if (v.status === 'arrived' && isClin()) acts.push(`<button class="btn sm gold" data-act="startExam" data-id="${v.id}">ابدأ الكشف</button>`);
   if (v.status === 'inroom' && isClin()) acts.push(`<button class="btn sm teal" data-act="finishVisit" data-id="${v.id}">إنهاء الحالة</button>`);
   acts.push(`<button class="btn sm ghost" data-act="editVisit" data-id="${v.id}">تعديل</button>`);
+  if (isClin()) acts.push(`<button class="btn sm ghost" data-act="delVisit" data-id="${v.id}" style="color:var(--red)">حذف</button>`);
   return `<div class="row">
     <div class="time">${esc(fmtTime(v.time))}${opts.date ? `<small>${esc(fmtDate(v.date))}</small>` : ''}</div>
     <div class="rmain link" data-act="openPatient" data-id="${esc(v.patientId)}" style="cursor:pointer"><b>${esc(p ? p.name : 'مريض محذوف')}</b><small>${esc(v.type || '')}${v.tooth ? ' · سن ' + esc(v.tooth) : ''} · ${esc(uName(v.doctorId))}</small></div>
@@ -318,7 +319,7 @@ function vPatient() {
   return `<button class="btn sm ghost" data-act="nav" data-v="patients" style="margin-bottom:10px">→ رجوع</button>
   <div class="pf-head"><div class="pf-av">${esc(initial(p.name))}</div>
     <div class="pf-info"><h2>${esc(p.name)}</h2><p>${esc(p.phone || '')}${p.age ? ' · ' + esc(p.age) + ' سنة' : ''}${p.gender ? ' · ' + esc(p.gender) : ''} · ${vs.filter(v => v.status === 'done').length} زيارة مكتملة</p></div>
-    <div class="pf-acts"><button class="btn sm gold" data-act="newAppt" data-pid="${p.id}">＋ موعد</button><button class="btn sm" data-act="exportPdf" data-id="${p.id}">تصدير الحالة PDF</button></div></div>
+    <div class="pf-acts"><button class="btn sm gold" data-act="newAppt" data-pid="${p.id}">＋ موعد</button><button class="btn sm" data-act="editPatient" data-id="${p.id}">تعديل بيانات المريض</button><button class="btn sm" data-act="exportPdf" data-id="${p.id}">تصدير الحالة PDF</button>${isAdmin() ? `<button class="btn sm ghost" data-act="delPatient" data-id="${p.id}" style="color:var(--red)">حذف المريض</button>` : ''}</div></div>
   ${chips ? `<div class="chips">${chips}</div>` : ''}
   <div class="pill-tabs"><button class="${S.tab === 'history' ? 'on' : ''}" data-act="tab" data-t="history">السجل المرضي (${vs.length})</button><button class="${S.tab === 'photos' ? 'on' : ''}" data-act="tab" data-t="photos">الصور (${ph.length})</button><button class="${S.tab === 'info' ? 'on' : ''}" data-act="tab" data-t="info">البيانات</button></div>${body}`;
 }
