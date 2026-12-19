@@ -265,7 +265,7 @@ function vToday() {
     <div class="stat"><b>${fu.length}</b><span>إعادة كشف مطلوبة</span></div></div>
   <div class="grid2">
     <div class="stack">
-      <div class="card queue"><h3>🪑 الحالات الداخلة <span class="cnt">${queue.length}</span></h3>
+      <div class="card queue"><h3>🪑 حالات في الانتظار <span class="cnt">${queue.length}</span></h3>
         ${queue.length ? queue.map(v => visitRow(v)).join('') : `<div class="empty"><i>☕</i>مفيش حد في الانتظار دلوقتي</div>`}</div>
       <div class="card"><h3>📋 أعمال اليوم <span class="cnt">${vs.length}</span></h3>
         ${vs.length ? vs.map(v => visitRow(v)).join('') : `<div class="empty"><i>📅</i>مفيش مواعيد النهارده<br><button class="btn sm teal" style="margin-top:10px" data-act="newAppt">＋ احجز موعد</button></div>`}</div>
