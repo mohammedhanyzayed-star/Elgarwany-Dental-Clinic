@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Book an Appointment | Elgarwany Dental Clinic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b1f2a;--ink:#e9f3f5;--mute:#8fb0ba;--gold:#e5b567;--gold2:#c8963e;--teal:#18b6a6}
+body{font-family:'Cairo',system-ui,sans-serif;min-height:100vh;color:var(--ink);background:radial-gradient(1200px 700px at 80% -10%,#134255 0%,var(--bg) 60%);display:grid;place-items:center;padding:20px;overflow-x:hidden}
+.orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.35;pointer-events:none}
+.o1{width:320px;height:320px;background:var(--teal);top:-80px;right:-60px}.o2{width:300px;height:300px;background:var(--gold2);bottom:-100px;left:-40px}
+.card{position:relative;width:min(480px,100%);padding:32px 26px 26px;border-radius:28px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(18px);box-shadow:0 30px 80px -30px rgba(0,0,0,.6);animation:up .8s both}
+@keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.logo{display:block;width:54px;margin:0 auto 8px}
+h1{text-align:center;font-size:clamp(34px,10vw,44px);font-weight:900;line-height:1.05;direction:ltr}
+h1 span{display:block;color:var(--gold);font-size:.55em;margin-top:6px}
+h2{text-align:center;font-size:17px;font-weight:700;margin:14px 0 20px;color:var(--ink)}
+label{display:block;margin-bottom:14px}
+label>span{display:block;font-size:12.5px;color:var(--mute);margin-bottom:6px;font-weight:600}
+input,select,textarea{width:100%;padding:13px 15px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;outline:0;font:inherit;transition:.25s}
+select option{color:#14303b}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(229,181,103,.15)}
+textarea{resize:vertical;min-height:70px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{width:100%;padding:15px;border:0;border-radius:16px;font:inherit;font-weight:900;font-size:16px;color:#3a2600;background:linear-gradient(135deg,#f0cd8a,var(--gold2));cursor:pointer;margin-top:6px;transition:.2s}
+button:disabled{opacity:.6}
+.err{color:#ff9aa8;font-size:13px;min-height:18px;margin:2px 0 8px;text-align:center}
+.hp{position:absolute;left:-9999px;opacity:0}
+.ok{text-align:center;padding:10px 0}.ok i{font-style:normal;font-size:54px;display:block;margin-bottom:10px}.ok b{font-size:20px;display:block;margin-bottom:8px;color:var(--gold)}.ok p{color:var(--mute);line-height:1.8}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<i class="orb o1"></i><i class="orb o2"></i>
+<main class="card">
+  <svg class="logo" viewBox="0 0 100 110" aria-hidden="true"><path fill="#e5b567" d="M50 8c-12-8-34-6-38 16-3 18 6 30 8 46 2 14 4 32 12 32 9 0 7-22 18-22s9 22 18 22c8 0 10-18 12-32 2-16 11-28 8-46C84 2 62 0 50 8z"/></svg>
+  <h1>Elgarwany <span>Dental Clinic</span></h1>
+  <form id="f" novalidate>
+    <h2>احجز موعدك</h2>
+    <label><span>الاسم بالكامل</span><input name="name" autocomplete="name" maxlength="80"></label>
+    <label><span>رقم الموبايل</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" maxlength="20" style="text-align:right"></label>
+    <div class="two">
+      <label><span>اليوم المناسب</span><input name="date" type="date"></label>
+      <label><span>الساعة</span><select name="time"></select></label>
+    </div>
+    <label><span>نوع الزيارة</span><select name="type"><option>كشف</option><option>إعادة كشف</option><option>حشو</option><option>علاج عصب</option><option>خلع</option><option>تنظيف وتلميع</option><option>تركيبات</option><option>تقويم</option><option>تبييض</option><option>زراعة</option><option>أخرى</option></select></label>
+    <label><span>ملاحظات (اختياري)</span><textarea name="notes" maxlength="300" placeholder="الشكوى أو أي تفاصيل"></textarea></label>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="err" id="err" role="alert"></div>
+    <button id="go" type="submit">إرسال طلب الحجز</button>
+  </form>
+  <div id="done" class="ok hidden"><i>✅</i><b>وصل طلبك</b><p>هنكلمك على رقمك قريب لتأكيد الميعاد.<br>شكرًا لاختيارك Elgarwany Dental Clinic.</p></div>
+</main>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getFirestore, doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+const FS = getFirestore(initializeApp({ apiKey: "AIzaSyAGof4OrUztyOA0bE_EGNi1acvmq-FDhlE", authDomain: "clinic-system-new.firebaseapp.com", projectId: "clinic-system-new", appId: "1:288541243268:web:413852b1fd67f6e04b8fd1" }));
+const $ = s => document.querySelector(s), f = $('#f');
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+f.date.min = ymd(new Date()); f.date.value = ymd(new Date(Date.now() + 864e5));
+for (let m = 10 * 60; m <= 21 * 60; m += 30) { const t = `${pad(m / 60 | 0)}:${pad(m % 60)}`; const o = document.createElement('option'); o.value = t; o.textContent = new Date(2000, 0, 1, m / 60 | 0, m % 60).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); f.time.appendChild(o); }
+f.time.value = '17:00';
+f.onsubmit = async e => {
+  e.preventDefault();
+  const name = f.name.value.trim(), phone = f.phone.value.trim().replace(/[^\d+]/g, '');
+  const err = m => { $('#err').textContent = m; };
+  if (f.website.value) return;
+  if (name.length < 2) return err('اكتب اسمك');
+  if (phone.replace(/\D/g, '').length < 8) return err('اكتب رقم موبايل صحيح');
+  if (!f.date.value || f.date.value < f.date.min) return err('اختار يوم صحيح');
+  err(''); $('#go').disabled = true;
+  const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  try {
+    await setDoc(doc(FS, 'bookings', id), { id, name, phone, date: f.date.value, time: f.time.value, type: f.type.value, notes: f.notes.value.trim(), status: 'new', createdAt: Date.now() });
+    f.classList.add('hidden'); $('#done').classList.remove('hidden');
+  } catch (x) { console.warn(x); err('حصلت مشكلة، جرّب تاني أو كلّمنا تليفون'); $('#go').disabled = false; }
+};
+</script>
+</body>
+</html>

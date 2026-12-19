@@ -35,7 +35,7 @@ const KINDS = { before: 'قبل العلاج', after: 'بعد العلاج', xra
 
 const S = {
   db: null, me: null, unsubs: [], photosUnsub: null, photosFor: null, pcache: {}, settingUp: false, justLoggedIn: false, watching: false,
-  users: [], patients: [], visits: [], photos: [], loaded: {},
+  users: [], patients: [], visits: [], bookings: [], photos: [], loaded: {},
   view: 'today', pid: null, tab: 'history', docFilter: 'all', day: today(), q: '', prevStatus: null, fails: 0
 };
 S.db = {
@@ -86,6 +86,7 @@ function subscribe(col, key, onFirst) {
     const first = !S.loaded[key] && !snap.metadata.fromCache;
     if (!snap.metadata.fromCache) S.loaded[key] = true;
     if (key === 'visits') watchArrivals();
+    if (key === 'bookings') watchBookings();
     if (key === 'users' && S.me) {
       const m = byId(S.users, S.me.id);
       if (!m || m.active === false) { toast('تم إيقاف حسابك', true); logout(); return; }
@@ -96,12 +97,18 @@ function subscribe(col, key, onFirst) {
   }, e => { console.warn(col, e); if (e && e.code === 'permission-denied') toast('مفيش صلاحية لقراءة البيانات', true); });
   S.unsubs.push(un); return un;
 }
-function startSubs() { if (S.unsubs.length) return; S.loaded = {}; subscribe('users', 'users'); subscribe('patients', 'patients'); subscribe('visits', 'visits'); }
-function stopSubs() { S.unsubs.forEach(f => { try { f(); } catch (e) { } }); S.unsubs = []; if (S.photosUnsub) { S.photosUnsub(); S.photosUnsub = null; S.photosFor = null; } S.users = []; S.patients = []; S.visits = []; S.photos = []; S.loaded = {}; S.prevStatus = null; }
+function startSubs() { if (S.unsubs.length) return; S.loaded = {}; subscribe('users', 'users'); subscribe('patients', 'patients'); subscribe('visits', 'visits'); subscribe('bookings', 'bookings'); }
+function stopSubs() { S.unsubs.forEach(f => { try { f(); } catch (e) { } }); S.unsubs = []; if (S.photosUnsub) { S.photosUnsub(); S.photosUnsub = null; S.photosFor = null; } S.users = []; S.patients = []; S.visits = []; S.bookings = []; S.photos = []; S.loaded = {}; S.prevStatus = null; bkSeen = null; }
 function watchPhotos(pid) {
   if (S.photosUnsub) { S.photosUnsub(); S.photosUnsub = null; }
   S.photos = []; S.photosFor = pid; if (!pid) return;
   S.photosUnsub = onSnapshot(query(fsCol(FS, 'photos'), where('patientId', '==', pid)), snap => { S.photos = snap.docs.map(d => ({ ...d.data(), id: d.id })); scheduleRender(); }, e => console.warn('photos', e));
+}
+let bkSeen = null;
+function watchBookings() {
+  const ids = new Set(S.bookings.map(b => b.id));
+  if (bkSeen && S.loaded.bookings) S.bookings.forEach(b => { if (b.status === 'new' && !bkSeen.has(b.id)) toast('🔔 طلب حجز جديد من ' + b.name); });
+  if (S.loaded.bookings) bkSeen = ids;
 }
 function watchArrivals() {
   const cur = new Map(S.visits.map(v => [v.id, v.status]));
@@ -202,7 +209,8 @@ function fillMe() { $('#meAv').textContent = initial(S.me.name); $('#meName').te
 /* ========== التنقل ========== */
 function navItems() {
   const wait = S.visits.filter(v => v.date === today() && v.status === 'arrived').length;
-  const a = [['today', '🏠', 'اليوم', wait], ['appts', '📅', 'المواعيد'], ['patients', '🦷', 'المرضى']];
+  const nb = S.bookings.filter(b => b.status === 'new').length;
+  const a = [['today', '🏠', 'اليوم', wait], ['appts', '📅', 'المواعيد'], ['bookings', '🔔', 'طلبات الحجز', nb], ['patients', '🦷', 'المرضى']];
   if (isAdmin()) a.push(['staff', '🔐', 'الفريق']);
   return a;
 }
@@ -217,11 +225,11 @@ function render() {
   if (!S.me) return;
   buildNav();
   $('#sync').classList.toggle('hidden', !!(S.loaded.visits && S.loaded.patients));
-  const titles = { today: 'لوحة اليوم', appts: 'المواعيد', patients: 'المرضى', patient: 'ملف المريض', staff: 'إدارة الفريق' };
+  const titles = { today: 'لوحة اليوم', appts: 'المواعيد', bookings: 'طلبات الحجز', patients: 'المرضى', patient: 'ملف المريض', staff: 'إدارة الفريق' };
   $('#topTitle').textContent = titles[S.view] || '';
   const v = $('#view');
   if (S.view === 'patients' && $('#plist')) { drawPatientList(); return; }
-  const fn = { today: vToday, appts: vAppts, patients: vPatients, patient: vPatient, staff: vStaff }[S.view];
+  const fn = { today: vToday, appts: vAppts, bookings: vBookings, patients: vPatients, patient: vPatient, staff: vStaff }[S.view];
   v.innerHTML = fn ? fn() : '';
   if (S.view === 'patients') drawPatientList();
 }
@@ -258,6 +266,7 @@ function vToday() {
   return `
   <div class="hello"><div><h2>${h < 12 ? 'صباح الخير' : 'مساء الخير'} ${esc(S.me.name)} 👋</h2><p>${esc(fmtDate(t, true))}</p></div>
     ${isClin() ? `<div class="pill-tabs" style="margin:0"><button class="${S.docFilter === 'all' ? 'on' : ''}" data-act="docFilter" data-f="all">كل العيادة</button><button class="${S.docFilter === 'mine' ? 'on' : ''}" data-act="docFilter" data-f="mine">مواعيدي</button></div>` : ''}</div>
+  ${S.bookings.some(b => b.status === 'new') ? `<div class="card" style="margin-bottom:14px;display:flex;align-items:center;gap:12px;cursor:pointer" data-act="nav" data-v="bookings"><span style="font-size:22px">🔔</span><b>${S.bookings.filter(b => b.status === 'new').length} طلب حجز جديد من اللينك</b><span class="grow"></span><span class="btn sm gold">عرض</span></div>` : ''}
   <div class="stats">
     <div class="stat"><b>${vs.length}</b><span>مواعيد اليوم</span></div>
     <div class="stat"><b>${cnt('arrived')}</b><span>في الانتظار</span></div>
@@ -286,6 +295,43 @@ function vAppts() {
   return `<div class="toolbar"><button class="btn sm" data-act="setDay" data-d="${addDays(d, -1)}">▶ السابق</button><input type="date" id="dayPick" value="${d}" class="in" style="width:auto"><button class="btn sm" data-act="setDay" data-d="${addDays(d, 1)}">التالي ◀</button><button class="btn sm teal" data-act="setDay" data-d="${today()}">النهارده</button><span class="grow"></span><button class="btn gold" data-act="newAppt">＋ موعد جديد</button></div>
   <div class="pill-tabs">${strip}</div>
   <div class="card"><h3>${esc(fmtDate(d, true))} <span class="cnt">${vs.length}</span></h3>${vs.length ? vs.map(v => visitRow(v)).join('') : `<div class="empty"><i>📅</i>مفيش مواعيد في اليوم ده</div>`}</div>`;
+}
+
+const BOOK_URL = location.origin + '/book.html';
+const waLink = ph => { let d = String(ph || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '2' + d; return 'https://wa.me/' + d; };
+function vBookings() {
+  const nw = S.bookings.filter(b => b.status === 'new').sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+  const old = S.bookings.filter(b => b.status !== 'new').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 30);
+  const card = (b, isNew) => `<div class="row"><div class="time">${esc(fmtDate(b.date))}<small>${esc(fmtTime(b.time))}</small></div>
+    <div class="rmain"><b>${esc(b.name)}</b><small><a href="tel:${esc(b.phone)}" dir="ltr">${esc(b.phone)}</a> · ${esc(b.type || '')}${b.notes ? ' · ' + esc(b.notes) : ''}</small></div>
+    <div class="acts">${isNew ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(b.phone)}">واتساب</a><button class="btn sm teal" data-act="confirmBooking" data-id="${b.id}">تأكيد</button><button class="btn sm ghost" data-act="rejectBooking" data-id="${b.id}" style="color:var(--red)">رفض</button>` : `<span class="badge ${b.status === 'confirmed' ? 'b-done' : 'b-cancelled'}">${b.status === 'confirmed' ? 'تم التأكيد' : 'مرفوض'}</span><button class="btn sm ghost" data-act="delBooking" data-id="${b.id}" title="حذف">✕</button>`}</div></div>`;
+  return `<div class="card" style="margin-bottom:14px"><h3>🔗 لينك الحجز للناس</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="in" id="bkLink" readonly dir="ltr" value="${esc(BOOK_URL)}" style="flex:1;min-width:220px"><button class="btn gold" data-act="copyBookLink">نسخ اللينك</button></div>
+    <small style="color:var(--sub);display:block;margin-top:8px">ابعته للمرضى أو حطه في صفحة العيادة. الطلبات بتظهر هنا عند الأسيستانت والدكاترة.</small></div>
+  <div class="card"><h3>طلبات جديدة <span class="cnt">${nw.length}</span></h3>${nw.length ? nw.map(b => card(b, true)).join('') : `<div class="empty"><i>📭</i>مفيش طلبات حجز جديدة</div>`}</div>
+  ${old.length ? `<div class="card" style="margin-top:14px"><h3>آخر الطلبات المنتهية</h3>${old.map(b => card(b, false)).join('')}</div>` : ''}`;
+}
+function confirmBookingModal(id) {
+  const b = byId(S.bookings, id); if (!b) return;
+  const docs = doctors();
+  modal(`${head('تأكيد حجز ' + esc(b.name))}<form id="fBk" novalidate><div class="mg">
+    <label>التاريخ<input type="date" name="date" value="${esc(b.date)}"></label>
+    <label>الساعة<input type="time" name="time" value="${esc(b.time || '10:00')}"></label>
+    <label class="full">الدكتور<select name="doctorId">${opts(docs.map(d => [d.id, d.name]), docs[0]?.id)}</select></label></div>
+    <div class="merr" id="mErr"></div><div class="mfoot"><button type="button" class="btn" data-act="closeModal">إلغاء</button><button class="btn gold" type="submit">تأكيد وإضافة للمواعيد</button></div></form>`);
+  $('#fBk').onsubmit = async e => {
+    e.preventDefault(); const f = e.target;
+    if (!fv(f, 'date')) { $('#mErr').textContent = 'اختار التاريخ'; return; }
+    f.querySelector('[type=submit]').disabled = true;
+    try {
+      let p = S.patients.find(x => x.phone === b.phone);
+      if (!p) { const pid = 'p' + uid(); p = { id: pid, name: b.name, phone: b.phone, createdAt: Date.now(), createdBy: S.me.id }; await dbDo(() => S.db.doc('patients/' + pid).set(p)); }
+      const vid = 'v' + uid();
+      await dbDo(() => S.db.doc('visits/' + vid).set({ id: vid, patientId: p.id, date: fv(f, 'date'), time: fv(f, 'time'), doctorId: fv(f, 'doctorId'), type: b.type || 'كشف', status: 'scheduled', notes: (b.notes || '') + ' (حجز أونلاين)', createdBy: S.me.id, createdAt: Date.now() }));
+      await dbDo(() => S.db.doc('bookings/' + id).update({ status: 'confirmed', visitId: vid, handledBy: S.me.id }));
+      toast('تم التأكيد وإضافته للمواعيد ✓'); closeModal();
+    } catch (x) { f.querySelector('[type=submit]').disabled = false; }
+  };
 }
 
 function vPatients() {
@@ -613,6 +659,10 @@ const A = {
   newPatientThen() { patientModal(null, 'appt'); },
   editPatient(t) { patientModal(t.dataset.id, 'stay'); },
   delPatient(t) { const id = t.dataset.id; confirmBox('هيتحذف المريض وكل زياراته وصوره نهائيًا. متأكد؟', 'احذف نهائيًا', async () => { for (const v of S.visits.filter(x => x.patientId === id)) await S.db.doc('visits/' + v.id).delete(); for (const x of S.photos.filter(x => x.patientId === id)) { await S.db.doc('photoData/' + x.id).delete(); await S.db.doc('photos/' + x.id).delete(); } await S.db.doc('patients/' + id).delete(); go('patients'); }); },
+  confirmBooking(t) { confirmBookingModal(t.dataset.id); },
+  rejectBooking(t) { const id = t.dataset.id; confirmBox('ترفض طلب الحجز ده؟', 'رفض', () => S.db.doc('bookings/' + id).update({ status: 'rejected', handledBy: S.me.id })); },
+  delBooking(t) { S.db.doc('bookings/' + t.dataset.id).delete(); },
+  copyBookLink() { const i = $('#bkLink'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => toast('تم نسخ اللينك ✓'), () => { document.execCommand('copy'); toast('تم نسخ اللينك ✓'); }); },
   newAppt(t) { apptModal(null, t.dataset.pid, t.dataset.type); },
   editVisit(t) { apptModal(t.dataset.id); },
   finishVisit(t) { apptModal(t.dataset.id, null, null, true); },
