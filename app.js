@@ -318,7 +318,7 @@ function vPatient() {
   return `<button class="btn sm ghost" data-act="nav" data-v="patients" style="margin-bottom:10px">→ رجوع</button>
   <div class="pf-head"><div class="pf-av">${esc(initial(p.name))}</div>
     <div class="pf-info"><h2>${esc(p.name)}</h2><p>${esc(p.phone || '')}${p.age ? ' · ' + esc(p.age) + ' سنة' : ''}${p.gender ? ' · ' + esc(p.gender) : ''} · ${vs.filter(v => v.status === 'done').length} زيارة مكتملة</p></div>
-    <div class="pf-acts"><button class="btn sm gold" data-act="newAppt" data-pid="${p.id}">＋ موعد</button><button class="btn sm" data-act="exportPdf" data-id="${p.id}">📄 تصدير PDF</button></div></div>
+    <div class="pf-acts"><button class="btn sm gold" data-act="newAppt" data-pid="${p.id}">＋ موعد</button><button class="btn sm" data-act="exportPdf" data-id="${p.id}">تصدير الحالة PDF</button></div></div>
   ${chips ? `<div class="chips">${chips}</div>` : ''}
   <div class="pill-tabs"><button class="${S.tab === 'history' ? 'on' : ''}" data-act="tab" data-t="history">السجل المرضي (${vs.length})</button><button class="${S.tab === 'photos' ? 'on' : ''}" data-act="tab" data-t="photos">الصور (${ph.length})</button><button class="${S.tab === 'info' ? 'on' : ''}" data-act="tab" data-t="info">البيانات</button></div>${body}`;
 }
