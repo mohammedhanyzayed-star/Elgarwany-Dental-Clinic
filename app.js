@@ -604,7 +604,7 @@ async function exportPdf(pid) {
 
 /* ========== الأحداث ========== */
 const A = {
-  togglePw(t) { const i = $('#lgPass'); i.type = i.type === 'password' ? 'text' : 'password'; },
+  togglePw(t) { const i = $('#lgPass'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; t.textContent = show ? 'إخفاء' : 'إظهار'; i.focus(); },
   logout: () => logout(),
   nav(t) { go(t.dataset.v, null); },
   openPatient(t) { S.tab = 'history'; go('patient', t.dataset.id); },

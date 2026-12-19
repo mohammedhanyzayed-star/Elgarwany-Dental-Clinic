@@ -33,9 +33,9 @@
     <p class="tag">Elgarwany Dental Clinic</p>
     <form id="loginForm" autocomplete="off" novalidate>
       <label class="fld"><span>اسم المستخدم</span><input id="lgUser" type="text" inputmode="latin" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="مثال: asmaa"></label>
-      <label class="fld"><span>كلمة المرور</span>
-        <div class="pw"><input id="lgPass" type="password" placeholder="••••••••"><button type="button" class="eye" data-act="togglePw" aria-label="إظهار">👁</button></div>
-      </label>
+      <div class="fld"><span>كلمة المرور</span>
+        <div class="pw"><input id="lgPass" type="password" placeholder="••••••••" autocomplete="current-password"><button type="button" class="eye" data-act="togglePw" aria-label="إظهار كلمة المرور">إظهار</button></div>
+      </div>
       <div id="lgErr" class="err" role="alert"></div>
       <button class="btn gold block" id="lgBtn" type="submit">دخول</button>
     </form>
