@@ -32,6 +32,7 @@ button:disabled{opacity:.6}
 .hp{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;clip:rect(0 0 0 0);top:0;right:0}
 .ok{text-align:center;padding:10px 0}.ok i{font-style:normal;font-size:54px;display:block;margin-bottom:10px}.ok b{font-size:20px;display:block;margin-bottom:8px;color:var(--gold)}.ok p{color:var(--mute);line-height:1.8}
 .hidden{display:none}
+.hrs{background:rgba(229,181,103,.08);border:1px solid rgba(229,181,103,.25);border-radius:14px;padding:12px 14px;margin:-6px 0 16px;font-size:13px;line-height:1.9;color:var(--ink)}.hrs b{color:var(--gold)}.hrs div{display:flex;justify-content:space-between;gap:10px}
 </style>
 </head>
 <body>
@@ -41,10 +42,11 @@ button:disabled{opacity:.6}
   <h1>Elgarwany <span>Dental Clinic</span></h1>
   <form id="f" novalidate>
     <h2>احجز موعدك</h2>
+    <div id="hrs" class="hrs hidden"></div>
     <label><span>الاسم بالكامل</span><input name="name" autocomplete="name" maxlength="80"></label>
     <label><span>رقم الموبايل</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" maxlength="20" style="text-align:right"></label>
     <div class="two">
-      <label><span>اليوم المناسب</span><input name="date" type="date"></label>
+      <label><span>اليوم المناسب</span><select name="date"></select></label>
       <label><span>الساعة</span><select name="time"></select></label>
     </div>
     <label><span>نوع الزيارة</span><select name="type"><option>كشف</option><option>إعادة كشف</option><option>حشو</option><option>علاج عصب</option><option>خلع</option><option>تنظيف وتلميع</option><option>تركيبات</option><option>تقويم</option><option>تبييض</option><option>زراعة</option><option>أخرى</option></select></label>
@@ -57,14 +59,31 @@ button:disabled{opacity:.6}
 </main>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getFirestore, doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, setDoc, getDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const FS = getFirestore(initializeApp({ apiKey: "AIzaSyAGof4OrUztyOA0bE_EGNi1acvmq-FDhlE", authDomain: "clinic-system-new.firebaseapp.com", projectId: "clinic-system-new", appId: "1:288541243268:web:413852b1fd67f6e04b8fd1" }));
 const $ = s => document.querySelector(s), f = $('#f');
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-f.date.min = ymd(new Date()); f.date.value = ymd(new Date(Date.now() + 864e5));
-for (let m = 10 * 60; m <= 21 * 60; m += 30) { const t = `${pad(m / 60 | 0)}:${pad(m % 60)}`; const o = document.createElement('option'); o.value = t; o.textContent = new Date(2000, 0, 1, m / 60 | 0, m % 60).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); f.time.appendChild(o); }
-f.time.value = '17:00';
+const WD = { 6: 'السبت', 0: 'الأحد', 1: 'الاتنين', 2: 'التلات', 3: 'الأربع', 4: 'الخميس', 5: 'الجمعة' }, WORDER = [6, 0, 1, 2, 3, 4, 5];
+const tl = t => { const [h, m] = t.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); };
+const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+let week = null;
+try { const s = await getDoc(doc(FS, 'hours', 'week')); if (s.exists()) week = s.data().days || {}; } catch (e) { console.warn(e); }
+const cfg = n => { const x = week && (week[n] || week[String(n)]); return x && x.on && x.from && x.to && x.from < x.to ? x : null; };
+const fill = (from, to, sel) => { f.time.innerHTML = ''; const nowM = f.date.value === ymd(new Date()) ? new Date().getHours() * 60 + new Date().getMinutes() + 30 : -1; for (let m = mins(from); m + 30 <= mins(to); m += 30) { if (m < nowM) continue; const t = `${pad(m / 60 | 0)}:${pad(m % 60)}`; const o = document.createElement('option'); o.value = t; o.textContent = tl(t); f.time.appendChild(o); } if (sel) f.time.value = sel; };
+const mkDay = (d, label) => { const o = document.createElement('option'); o.value = d; o.textContent = label; f.date.appendChild(o); };
+const dLabel = d => d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+let noSlots = false;
+if (week) {
+  const box = $('#hrs'); const rows = WORDER.filter(cfg).map(n => `<div><b>${WD[n]}</b><span>من ${tl(cfg(n).from)} إلى ${tl(cfg(n).to)}</span></div>`);
+  if (rows.length) { box.innerHTML = '<b>المواعيد المتاحة:</b>' + rows.join(''); box.classList.remove('hidden'); }
+  for (let i = 0; i < 21; i++) { const d = new Date(Date.now() + i * 864e5); if (cfg(d.getDay())) mkDay(ymd(d), dLabel(d)); }
+  if (!f.date.options.length) { noSlots = true; box.innerHTML = 'مفيش مواعيد متاحة حاليًا، كلّمنا تليفون.'; box.classList.remove('hidden'); $('#go').disabled = true; }
+  else { const upd = () => { const c = cfg(new Date(f.date.value + 'T12:00').getDay()); if (c) fill(c.from, c.to); }; f.date.onchange = upd; upd(); }
+} else {
+  const pad2 = n => n; for (let i = 1; i <= 21; i++) { const d = new Date(Date.now() + i * 864e5); mkDay(ymd(d), dLabel(d)); }
+  fill('10:00', '21:30', '17:00');
+}
 f.onsubmit = async e => {
   e.preventDefault();
   const name = f.name.value.trim(), phone = f.phone.value.trim().replace(/[^\d+]/g, '');
@@ -72,7 +91,7 @@ f.onsubmit = async e => {
   if (f.website.value) return;
   if (name.length < 2) return err('اكتب اسمك');
   if (phone.replace(/\D/g, '').length < 8) return err('اكتب رقم موبايل صحيح');
-  if (!f.date.value || f.date.value < f.date.min) return err('اختار يوم صحيح');
+  if (noSlots || !f.date.value || !f.time.value) return err('اختار يوم وساعة صحيحين');
   err(''); $('#go').disabled = true;
   const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   try {

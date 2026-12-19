@@ -32,6 +32,11 @@ service cloud.firestore {
       allow update: if clin() || (staff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['patientId','date','time','doctorId','type','status','fee','paid','notes','arrivedAt']));
       allow delete: if clin();
     }
+    match /hours/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
     match /bookings/{id} {
       allow create: if request.resource.data.keys().hasOnly(['id','name','phone','date','time','type','notes','status','createdAt'])
         && request.resource.data.id == id && request.resource.data.status == 'new'

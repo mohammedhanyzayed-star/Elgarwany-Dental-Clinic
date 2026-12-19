@@ -35,7 +35,7 @@ const KINDS = { before: 'قبل العلاج', after: 'بعد العلاج', xra
 
 const S = {
   db: null, me: null, unsubs: [], photosUnsub: null, photosFor: null, pcache: {}, settingUp: false, justLoggedIn: false, watching: false,
-  users: [], patients: [], visits: [], bookings: [], photos: [], loaded: {},
+  users: [], patients: [], visits: [], bookings: [], hours: [], photos: [], loaded: {},
   view: 'today', pid: null, tab: 'history', docFilter: 'all', day: today(), q: '', prevStatus: null, fails: 0
 };
 S.db = {
@@ -97,8 +97,8 @@ function subscribe(col, key, onFirst) {
   }, e => { console.warn(col, e); if (e && e.code === 'permission-denied') toast('مفيش صلاحية لقراءة البيانات', true); });
   S.unsubs.push(un); return un;
 }
-function startSubs() { if (S.unsubs.length) return; S.loaded = {}; subscribe('users', 'users'); subscribe('patients', 'patients'); subscribe('visits', 'visits'); subscribe('bookings', 'bookings'); }
-function stopSubs() { S.unsubs.forEach(f => { try { f(); } catch (e) { } }); S.unsubs = []; if (S.photosUnsub) { S.photosUnsub(); S.photosUnsub = null; S.photosFor = null; } S.users = []; S.patients = []; S.visits = []; S.bookings = []; S.photos = []; S.loaded = {}; S.prevStatus = null; bkSeen = null; }
+function startSubs() { if (S.unsubs.length) return; S.loaded = {}; subscribe('users', 'users'); subscribe('patients', 'patients'); subscribe('visits', 'visits'); subscribe('bookings', 'bookings'); subscribe('hours', 'hours'); }
+function stopSubs() { S.unsubs.forEach(f => { try { f(); } catch (e) { } }); S.unsubs = []; if (S.photosUnsub) { S.photosUnsub(); S.photosUnsub = null; S.photosFor = null; } S.users = []; S.patients = []; S.visits = []; S.bookings = []; S.hours = []; S.photos = []; S.loaded = {}; S.prevStatus = null; bkSeen = null; }
 function watchPhotos(pid) {
   if (S.photosUnsub) { S.photosUnsub(); S.photosUnsub = null; }
   S.photos = []; S.photosFor = pid; if (!pid) return;
@@ -211,7 +211,7 @@ function navItems() {
   const wait = S.visits.filter(v => v.date === today() && v.status === 'arrived').length;
   const nb = S.bookings.filter(b => b.status === 'new').length;
   const a = [['today', '🏠', 'اليوم', wait], ['appts', '📅', 'المواعيد'], ['bookings', '🔔', 'طلبات الحجز', nb], ['patients', '🦷', 'المرضى']];
-  if (isAdmin()) a.push(['staff', '🔐', 'الفريق']);
+  if (isAdmin()) { a.push(['hours', '⏰', 'مواعيد العمل']); a.push(['staff', '🔐', 'الفريق']); }
   return a;
 }
 function buildNav() {
@@ -225,11 +225,11 @@ function render() {
   if (!S.me) return;
   buildNav();
   $('#sync').classList.toggle('hidden', !!(S.loaded.visits && S.loaded.patients));
-  const titles = { today: 'لوحة اليوم', appts: 'المواعيد', bookings: 'طلبات الحجز', patients: 'المرضى', patient: 'ملف المريض', staff: 'إدارة الفريق' };
+  const titles = { today: 'لوحة اليوم', appts: 'المواعيد', bookings: 'طلبات الحجز', hours: 'مواعيد العمل', patients: 'المرضى', patient: 'ملف المريض', staff: 'إدارة الفريق' };
   $('#topTitle').textContent = titles[S.view] || '';
   const v = $('#view');
   if (S.view === 'patients' && $('#plist')) { drawPatientList(); return; }
-  const fn = { today: vToday, appts: vAppts, bookings: vBookings, patients: vPatients, patient: vPatient, staff: vStaff }[S.view];
+  const fn = { today: vToday, appts: vAppts, bookings: vBookings, hours: vHours, patients: vPatients, patient: vPatient, staff: vStaff }[S.view];
   v.innerHTML = fn ? fn() : '';
   if (S.view === 'patients') drawPatientList();
 }
@@ -310,6 +310,23 @@ function vBookings() {
     <small style="color:var(--sub);display:block;margin-top:8px">ابعته للمرضى أو حطه في صفحة العيادة. الطلبات بتظهر هنا عند الأسيستانت والدكاترة.</small></div>
   <div class="card"><h3>طلبات جديدة <span class="cnt">${nw.length}</span></h3>${nw.length ? nw.map(b => card(b, true)).join('') : `<div class="empty"><i>📭</i>مفيش طلبات حجز جديدة</div>`}</div>
   ${old.length ? `<div class="card" style="margin-top:14px"><h3>آخر الطلبات المنتهية</h3>${old.map(b => card(b, false)).join('')}</div>` : ''}`;
+}
+const WD = { 6: 'السبت', 0: 'الأحد', 1: 'الاتنين', 2: 'التلات', 3: 'الأربع', 4: 'الخميس', 5: 'الجمعة' };
+const WORDER = [6, 0, 1, 2, 3, 4, 5];
+function weekHours() {
+  const w = byId(S.hours, 'week'); const d = (w && w.days) || {}; const out = {};
+  WORDER.forEach(n => { const x = d[n] || d[String(n)]; out[n] = x ? { on: !!x.on, from: x.from || '10:00', to: x.to || '18:00' } : { on: n !== 5, from: '10:00', to: '18:00' }; });
+  return out;
+}
+function vHours() {
+  const h = weekHours(), saved = !!byId(S.hours, 'week');
+  return `<div class="card"><h3>⏰ مواعيد العمل الأسبوعية</h3>
+    <small style="color:var(--sub);display:block;margin-bottom:12px">حدد أيام وساعات الشغل. بتتكرر كل أسبوع، ولينك الحجز بيعرض للناس الأيام والساعات دي بس.${saved ? '' : ' <b style="color:var(--gold)">لسه ماتحفظتش — اضغط حفظ.</b>'}</small>
+    ${WORDER.map(n => `<div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:8px;min-width:110px;margin:0"><input type="checkbox" id="hd${n}" ${h[n].on ? 'checked' : ''} style="width:auto"><b>${WD[n]}</b></label>
+      <span style="color:var(--sub)">من</span><input type="time" class="in" id="hf${n}" value="${h[n].from}" style="width:auto">
+      <span style="color:var(--sub)">إلى</span><input type="time" class="in" id="ht${n}" value="${h[n].to}" style="width:auto"></div>`).join('')}
+    <div class="merr" id="hErr"></div>
+    <div class="mfoot" style="justify-content:flex-start"><button class="btn gold" data-act="saveHours">حفظ مواعيد العمل</button></div></div>`;
 }
 function confirmBookingModal(id) {
   const b = byId(S.bookings, id); if (!b) return;
@@ -683,6 +700,16 @@ const A = {
   editStaff(t) { staffModal(t.dataset.id); },
   resetPw(t) { pwModal(t.dataset.id, false); },
   myPw: () => pwModal(S.me.id, true),
+  async saveHours() {
+    const days = {};
+    for (const n of WORDER) {
+      const on = $('#hd' + n).checked, from = $('#hf' + n).value, to = $('#ht' + n).value;
+      if (on && (!from || !to || from >= to)) { $('#hErr').textContent = 'راجع ساعات يوم ' + WD[n] + ' (البداية لازم قبل النهاية)'; return; }
+      days[n] = { on, from: from || '10:00', to: to || '18:00' };
+    }
+    $('#hErr').textContent = '';
+    try { await dbDo(() => S.db.doc('hours/week').set({ id: 'week', days, updatedAt: Date.now(), updatedBy: S.me.id })); toast('تم حفظ مواعيد العمل ✓'); } catch (x) { }
+  },
   closeModal: () => closeModal(),
   backdrop(t, e) { if (e.target === t) closeModal(); }
 };
