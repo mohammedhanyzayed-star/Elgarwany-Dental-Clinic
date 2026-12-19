@@ -253,3 +253,6 @@ input,select,textarea{font:inherit;color:inherit}
 .pdf-stage .imgs img{width:230px;height:170px;object-fit:cover;border-radius:10px;display:block}
 .pdf-stage .imgs figcaption{font-size:11px;color:#5f7c87;margin-top:3px}
 .pdf-stage .ft{font-size:11px;color:#8aa0a8;text-align:center;padding:8px}
+.pf-acts .btn{color:#0b1f2a}
+.pf-acts .btn.gold{color:#3a2600}
+.pf-acts .btn.ghost{background:#fdecef;color:#c0283c!important;border:0}
